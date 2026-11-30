@@ -149,6 +149,7 @@ class search_elastic_external extends external_api {
                         'docurl' => new external_value(PARAM_RAW, 'The direct link to the document resource'),
                         'content' => new external_value(PARAM_RAW, 'The content of the result'),
                         'contexturl' => new external_value(PARAM_RAW, 'URL of the result context'),
+                        'score' => new external_value(PARAM_FLOAT, 'Relevance score, higher is better', VALUE_OPTIONAL),
                         'description1' => new external_value(PARAM_TEXT, 'Extra data fields for result'),
                         'description2' => new external_value(PARAM_TEXT, 'Extra data fields for result'),
                     ]

@@ -287,6 +287,9 @@ class document extends \core_search\document {
             'description1' => $this->is_set('description1') ? $this->format_text($this->get('description1')) : null,
             'description2' => $this->is_set('description2') ? $this->format_text($this->get('description2')) : null,
         ];
+        if ($this->is_set('score')) {
+            $data['score'] = (float) $this->get('score');
+        }
         // Now take any attached any files.
         $files = $this->get_files();
         if (!empty($files)) {

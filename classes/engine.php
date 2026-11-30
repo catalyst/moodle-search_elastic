@@ -1534,7 +1534,11 @@ class engine extends \core_search\engine {
                 if (!array_key_exists($itemkey, $seenitems) && $doccount < $limit) {
                     // Add hightlighting to document.
                     $highlightedresult = $this->highlight_result($result);
-                    $docs[] = $this->to_document($searcharea, (array)$highlightedresult->_source);
+                    $doc = $this->to_document($searcharea, (array)$highlightedresult->_source);
+                    if (isset($result->_score)) {
+                        $doc->set_extra('score', (float) $result->_score);
+                    }
+                    $docs[] = $doc;
                     $seenitems[$itemkey] = true;
                     $doccount++;
                 }
