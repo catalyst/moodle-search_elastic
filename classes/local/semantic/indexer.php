@@ -169,6 +169,15 @@ class indexer {
     }
 
     /**
+     * Delete all documents of a context.
+     *
+     * @param int $contextid
+     */
+    public function delete_by_context(int $contextid): void {
+        $this->delete_by_query(['term' => ['contextid' => $contextid]]);
+    }
+
+    /**
      * Delete all documents of a course.
      *
      * @param int $courseid

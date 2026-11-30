@@ -466,6 +466,32 @@ class engine extends \core_search\engine {
     }
 
     /**
+     * Delete everything indexed for a context, such as a deleted course module.
+     *
+     * @param int $oldcontextid
+     * @return bool True, as this engine implements the deletion.
+     */
+    public function delete_index_for_context(int $oldcontextid) {
+        $this->get_semantic_indexer()?->delete_by_context($oldcontextid);
+        $this->delete_by_query(['term' => ['contextid' => $oldcontextid]], "context {$oldcontextid}");
+
+        return true;
+    }
+
+    /**
+     * Delete everything indexed for a course that has been deleted.
+     *
+     * @param int $oldcourseid
+     * @return bool True, as this engine implements the deletion.
+     */
+    public function delete_index_for_course(int $oldcourseid) {
+        $this->get_semantic_indexer()?->delete_by_course($oldcourseid);
+        $this->delete_by_query(['term' => ['courseid' => $oldcourseid]], "course {$oldcourseid}");
+
+        return true;
+    }
+
+    /**
      * Delete all chunks for a document by original_id.
      *
      * @param string $originaldocid The original document ID.
