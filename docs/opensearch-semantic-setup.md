@@ -1,13 +1,15 @@
 # Semantic search on AWS OpenSearch: manual demo (Titan v2)
 
-A hand-run proof of the setup that `search_elastic` will automate. Run each step in order and confirm the
+A hand-run version of the setup that `search_elastic` automates (*Semantic search setup* admin page), useful for
+verifying the domain by hand or debugging. Run each step in order and confirm the
 **Expected** result before moving on. Nothing here touches the real Moodle indexes.
 
 - Target: AWS OpenSearch **managed domain**, OpenSearch **3.6**, fine-grained access control on.
 - Embedding model: **Amazon Titan Text Embeddings v2** (`amazon.titan-embed-text-v2:0`), 1024 dimensions.
 - Embedding happens **inside OpenSearch** (ingest pipeline for documents, `neural` query for search).
 - Vector engine: `lucene`, space `cosinesimil` (nmslib is not available in 3.x).
-- Hybrid (keyword + semantic) queries are **out of scope**. Queries here are neural-only.
+- This demo is neural-only. The plugin can also run hybrid (keyword + semantic) queries on the same index; see
+  *Hybrid ranking* at the end.
 
 Values in `<ANGLE_BRACKETS>` are the only things you fill in. Everything else is copy/paste.
 The region and model match the plugin defaults (`bedrockregion` = `ap-southeast-2`,
@@ -347,6 +349,9 @@ next.
 
 ## Step 9 - Prove filtering (scope and access) works inside the vector query (Dev Tools)
 
+In the plugin, course scope only decides what is **indexed**; searches are never limited by it. The course filter
+below stands in for the course and access filters a search applies.
+
 Course filter (stands in for scope and course selection). Only course 3 is allowed:
 
 ```json
@@ -435,9 +440,9 @@ DELETE _plugins/_ml/connectors/<CONNECTOR_ID>
 
 ---
 
-## What the plugin will automate
+## What the plugin automates
 
-The admin setup page (`semanticsetup.php`) will run steps 2, 3, 5 and 6 idempotently using the plugin
+The admin setup page (`semanticsetup.php`) runs steps 2, 3, 5 and 6 idempotently using the plugin
 settings (`bedrockrolearn`, `bedrockregion`, `bedrockmodelid`, `bedrockdimension`), checking each step
 first and creating it only if missing. Index name is `semantic_<index>`; the pipeline, connector and model
 names derive from the same settings. The embedding model and dimension are stored in the index
@@ -446,3 +451,28 @@ names derive from the same settings. The embedding model and dimension are store
 Requirement to confirm from step 2: the connector call needs IAM `iam:PassRole` and an `ml_full_access`
 backend-role mapping, so the credentials the plugin signs with (`signingkeyid` / `signingsecretkey`)
 must belong to a principal like `<CONNECTOR_CREATOR_ROLE_ARN>`.
+
+## Hybrid ranking
+
+The plugin setting `semanticvskeyword` (0-100) controls semantic searches (`semantic=1`) on `semantic_<index>`:
+
+- **0**: the `neural` query from step 8.
+- **100**: only the keyword `match` clause, no embedding call.
+- **1-99**: a `hybrid` query of both, with filters repeated inside each sub query. Scores are normalised and weighted by a
+  search pipeline sent inline with the request (no pipeline to create). For 30% keyword:
+
+```json
+POST /semantic_<INDEX>/_search
+{
+  "query": { "hybrid": { "queries": [
+    { "bool": { "must": [ { "match": { "content": "apple" } } ] } },
+    { "neural": { "content_v": { "query_text": "apple", "model_id": "<MODEL_ID>", "k": 100 } } }
+  ] } },
+  "search_pipeline": { "phase_results_processors": [ { "normalization-processor": {
+    "normalization": { "technique": "min_max" },
+    "combination": { "technique": "arithmetic_mean", "parameters": { "weights": [0.3, 0.7] } }
+  } } ] }
+}
+```
+
+Weights are ordered like the queries: keyword first, then semantic. Hybrid queries cannot be sorted by field.

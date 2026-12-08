@@ -375,11 +375,12 @@ class query {
      *                          Depending on the Moodle version accessinfo could be
      *                          as true, array or object.
      *
-     * @param string|null $modelid Embedding model id; when given, the text clause is a semantic (neural) one.
+     * @param string|null $modelid Embedding model id; when given, the query targets the semantic index.
+     * @param int $keywordpercent With a model id, how much of the ranking is keyword (0 = all semantic, 100 = all keyword).
      *
      * @return array
      */
-    public function get_query($filters, $accessinfo, ?string $modelid = null) {
+    public function get_query($filters, $accessinfo, ?string $modelid = null, int $keywordpercent = 0) {
         $query = $this->query;
         $boostedareas = $this->get_boosted_areas();
 
@@ -464,24 +465,30 @@ class query {
         }
 
         if ($modelid !== null) {
-            $query = $this->make_semantic($query, $filters, $modelid);
+            $query = $this->make_semantic($query, $filters, $modelid, $keywordpercent);
         }
 
         return $query;
     }
 
     /**
-     * Swap the keyword text clause for a neural clause; everything else (filters, boosts, order,
-     * highlighting, paging) stays as built for the keyword query.
+     * Rework the keyword query for the semantic index. Filters, boosts, order, highlighting and paging stay as built
+     * for the keyword query; only the text clause changes.
      *
-     * The filters move inside the neural query so they apply before the nearest neighbours are chosen.
+     * - 0% keyword: the text clause becomes a neural clause.
+     * - 100% keyword: the text clause is kept, no embedding is needed.
+     * - Anything between: a hybrid query of both, with scores normalised and weighted by a search pipeline.
+     *
+     * The filters are repeated inside each sub query so they apply before the nearest neighbours are chosen.
      *
      * @param array $query Keyword query.
      * @param object $filters Search filters.
      * @param string $modelid OpenSearch ML model id that embeds the query text.
+     * @param int $keywordpercent 0 to 100.
      * @return array
      */
-    private function make_semantic(array $query, $filters, string $modelid): array {
+    private function make_semantic(array $query, $filters, string $modelid, int $keywordpercent): array {
+        $keywordpercent = max(0, min(100, $keywordpercent));
         $clauses = $query['query']['bool']['filter']['bool']['must'];
         $must = $query['query']['bool']['must'];
         $textclause = array_shift($must);
@@ -496,16 +503,35 @@ class query {
             $clauses = array_values(array_filter($clauses, fn($c) => !isset($c['terms']['areaid'])));
             $clauses[] = ['bool' => ['should' => $should, 'minimum_should_match' => 1]];
         }
-        // Remaining must clauses (the title) become filters too.
-        $clauses = array_merge($clauses, $must);
 
-        $query['query']['bool']['must'] = [['neural' => [schema::FIELD => [
+        $keyword = $query['query'];
+        $keyword['bool']['filter']['bool']['must'] = $clauses;
+        $neural = ['neural' => [schema::FIELD => [
             'query_text' => $filters->q,
             'model_id' => $modelid,
             'k' => self::MAX_RESULTS,
-            'filter' => ['bool' => ['must' => $clauses]],
-        ]]]];
-        unset($query['query']['bool']['filter']);
+            // Remaining must clauses (the title) become filters, as the neural clause has no text of its own to match.
+            'filter' => ['bool' => ['must' => array_merge($clauses, $must)]],
+        ]]];
+
+        if ($keywordpercent >= 100) {
+            $query['query'] = $keyword;
+        } else if ($keywordpercent <= 0) {
+            $query['query']['bool']['must'] = [$neural];
+            unset($query['query']['bool']['filter']);
+        } else {
+            $weight = $keywordpercent / 100;
+            $query['query'] = ['hybrid' => ['queries' => [$keyword, $neural]]];
+            $query['search_pipeline'] = ['phase_results_processors' => [['normalization-processor' => [
+                'normalization' => ['technique' => 'min_max'],
+                'combination' => [
+                    'technique' => 'arithmetic_mean',
+                    'parameters' => ['weights' => [$weight, round(1 - $weight, 4)]],
+                ],
+            ]]]];
+            // Hybrid queries cannot be sorted by field.
+            unset($query['sort']);
+        }
         // A neural clause has no terms to highlight, so highlight the keyword form of the query text.
         $query['highlight']['highlight_query'] = $textclause;
         $query['_source']['excludes'][] = schema::FIELD;

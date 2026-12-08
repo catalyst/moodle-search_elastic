@@ -1625,7 +1625,7 @@ class engine extends \core_search\engine {
         do {
             // Construct query.
             $query = new \search_elastic\query($docoffest);
-            $esquery = $query->get_query($filters, $accessinfo, $modelid);
+            $esquery = $query->get_query($filters, $accessinfo, $modelid, (int) get_config('search_elastic', 'semanticvskeyword'));
             $jsonquery = json_encode($esquery);
             $this->log($jsonquery);
 

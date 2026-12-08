@@ -171,6 +171,14 @@ final class semantic_lifecycle_test extends \advanced_testcase {
         );
         $this->assertContains((int) $cm->id, $this->get_cmids($semantic));
 
+        // A hybrid ranking finds it too, including a keyword that the meaning alone would not single out.
+        foreach ([30, 70, 100] as $percent) {
+            set_config('semanticvskeyword', $percent, 'search_elastic');
+            $hybrid = $this->search->search($this->query('pineapple', $course->id, true));
+            $this->assertContains((int) $cm->id, $this->get_cmids($hybrid), "Found at {$percent}% keyword");
+        }
+        set_config('semanticvskeyword', 0, 'search_elastic');
+
         // Delete the module the way the course_delete_modules task does.
         course_delete_module($cm->id);
         $this->assertFalse($DB->record_exists('course_modules', ['id' => $cm->id]));

@@ -359,7 +359,10 @@ https://www.catalyst-au.net/contact-us
 
 ## Semantic search (AWS OpenSearch 3.x)
 
+For a manual, step by step walkthrough of the OpenSearch setup and the hybrid query, see [docs/opensearch-semantic-setup.md](docs/opensearch-semantic-setup.md).
+
 1. Fill in the Bedrock settings, then open *Site administration > Plugins > Search > Elasticsearch > Semantic search setup* and run the setup. It creates the connector, model, ingest pipeline and the `semantic_<index>` index.
 2. Run search indexing. Documents of courses in the semantic scope are written to both indexes; other courses only to the normal index.
 3. The daily `semantic_sync_task` removes courses that left the scope and adds documents that are missing from the semantic index (for example after a scope change).
 4. Web service `search_elastic_search` with `semantic=true` searches only the semantic index with the same filters as a keyword search; the course scope only limits what is indexed. An empty query, a disabled feature or a failure returns no results. `semantic=false` searches the normal index only.
+5. *Semantic search ranking balance* (`semanticvskeyword`, default 30) sets how a semantic search ranks results: 0 is neural only, 100 is keyword only (text clause on the semantic index, no embedding call), and anything between is a `hybrid` query whose scores are normalised and weighted by an inline `search_pipeline`. The `semantic` flag does not change the balance. Hybrid queries cannot be sorted by field, so the date sort is ignored between 1 and 99.

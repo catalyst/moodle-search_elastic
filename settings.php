@@ -298,20 +298,11 @@ if ($hassiteconfig) {
 
 
 
-    $semanticsettings->add(new admin_setting_configtext(
-        'search_elastic/hybridkeywordweight',
-        get_string('hybridkeywordweight', 'search_elastic'),
-        get_string('hybridkeywordweight_help', 'search_elastic'),
-        0.3,
-        PARAM_FLOAT
-    ));
-
-    $semanticsettings->add(new admin_setting_configtext(
-        'search_elastic/hybridsemanticweight',
-        get_string('hybridsemanticweight', 'search_elastic'),
-        get_string('hybridsemanticweight_help', 'search_elastic'),
-        0.7,
-        PARAM_FLOAT
+    $semanticsettings->add(new \search_elastic\admin_setting_balance(
+        'search_elastic/semanticvskeyword',
+        get_string('semanticvskeyword', 'search_elastic'),
+        get_string('semanticvskeyword_help', 'search_elastic'),
+        30
     ));
 
     $semanticsettings->add(new admin_setting_heading('semanticscopesettings', get_string('semanticscopesettings', 'search_elastic'), ''));

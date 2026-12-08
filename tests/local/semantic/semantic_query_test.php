@@ -54,4 +54,29 @@ final class semantic_query_test extends \advanced_testcase {
         $this->assertStringContainsString('phrase_prefix', $filter);
         $this->assertArrayNotHasKey('filter', $semantic['query']['bool']);
     }
+
+    /**
+     * The keyword percentage picks neural only, hybrid, or keyword only, and filters stay in every sub query.
+     */
+    public function test_keyword_percent_picks_query_type(): void {
+        $filters = (object) ['q' => 'plants', 'courseids' => [3], 'timestart' => 0, 'timeend' => 0];
+
+        $semantic = (new query())->get_query($filters, [5], 'm1', 0);
+        $this->assertArrayHasKey('neural', $semantic['query']['bool']['must'][0]);
+        $this->assertArrayNotHasKey('search_pipeline', $semantic);
+
+        $keyword = (new query())->get_query($filters, [5], 'm1', 100);
+        $this->assertStringNotContainsString('neural', json_encode($keyword['query']));
+        $this->assertStringContainsString('"courseid":[3]', json_encode($keyword['query']));
+
+        $hybrid = (new query())->get_query($filters, [5], 'm1', 30);
+        [$kw, $neural] = $hybrid['query']['hybrid']['queries'];
+        $this->assertArrayHasKey('bool', $kw);
+        $this->assertArrayHasKey('neural', $neural);
+        $this->assertStringContainsString('"courseid":[3]', json_encode($kw));
+        $this->assertStringContainsString('"courseid":[3]', json_encode($neural));
+        $weights = $hybrid['search_pipeline']['phase_results_processors'][0]['normalization-processor']
+            ['combination']['parameters']['weights'];
+        $this->assertEquals([0.3, 0.7], $weights);
+    }
 }
