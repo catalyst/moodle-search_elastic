@@ -21,7 +21,7 @@ use search_elastic\esrequest;
 /**
  * Creates and checks the OpenSearch resources semantic search needs.
  *
- * The steps mirror docs/opensearch-semantic-setup.md: Bedrock connector, remote model, ingest pipeline,
+ * The steps are: Bedrock connector, remote model, ingest pipeline,
  * semantic index, then an embedding test. Every step checks for its resource before creating it, so running
  * setup repeatedly is safe.
  *

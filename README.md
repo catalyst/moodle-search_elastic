@@ -310,6 +310,55 @@ This plugin sets up a pre-configured *External service* called *Search service* 
 
 **NOTE:** You will need to have Global search and this plugin enabled and configured correctly before you can use the provided web services.
 
+## Semantic Search
+This plugin can also search by meaning, using AWS OpenSearch Service 3.x and Amazon Titan Text Embeddings v2 (via Amazon Bedrock). The embeddings are generated inside OpenSearch.
+
+Semantic content is stored in a second index named `semantic_<index>`. It is separate from the normal index, so keyword search is not affected.
+
+### Semantic Search Setup
+Assuming you have already followed the basic installation steps and enabled Request Signing, to set up semantic search:
+
+1. In the AWS Bedrock console, enable model access to *Titan Text Embeddings V2* in the region you want to use.
+2. In AWS IAM, create a role for OpenSearch to call Bedrock. Its trust policy must allow the service `opensearchservice.amazonaws.com` to assume it, and it needs `bedrock:InvokeModel` on `arn:aws:bedrock:<region>::foundation-model/amazon.titan-embed-text-v2:0`.
+3. Give the AWS user of the request signing *Key ID* the `iam:PassRole` permission on the role from step 2. In OpenSearch Dashboards, under *Security > Roles*, map this user as a backend role to `ml_full_access` and to a role that can create indexes and pipelines (e.g. `all_access`).
+4. Configure the Elasticsearch plugin at: *Site administration > Plugins > Search > Elastic > Semantic search settings*
+5. Select the *Enable semantic search* checkbox.
+6. Set the *Bedrock IAM role ARN* (the role from step 2), *Bedrock region*, *Bedrock embedding model* and *Embedding dimension*.
+7. Click the *Save Changes* button. The *Bedrock connection test* on the same page checks the credentials and the model.
+8. Open *Semantic search setup* from the same page and click *Run setup*. This creates the Bedrock connector, the model, the ingest pipeline and the `semantic_<index>` index. Each step should show OK. Running it again is safe as only missing items are created.
+9. To populate the semantic index, run the indexer. `sudo -u www-data php search/cli/indexer.php --force`
+
+If you later change the model or dimension, use *Rebuild semantic index* on the setup page.
+
+### Searching
+Semantic search is available through the `search_elastic_search` web service. The Moodle search page is not changed and remains keyword search only.
+
+* `semantic=0` (default) searches the normal index.
+* `semantic=1` searches the semantic index.
+
+A semantic search returns no results if the query is empty, semantic search is disabled or the search fails. It does not fall back to keyword search.
+
+### Course Scope
+By default all courses, except the site home, are added to the semantic index. To limit this to some courses:
+
+1. Configure the Elasticsearch plugin at: *Site administration > Plugins > Search > Elastic > Semantic search settings*
+2. Set *Course scope* to *Limit scope by course custom field*.
+3. Enter one condition per line, in the format `shortname=value`, using course custom fields.
+4. Click the *Save Changes* button.
+
+Use the *View the courses currently in scope* link to see which courses match. The scope only affects what is indexed, it never limits a search. The *Synchronise the semantic search index* scheduled task runs daily to remove courses that have left the scope and to add any missing documents.
+
+### Semantic Search Ranking Balance
+The *Semantic search ranking balance* setting controls how semantic searches rank results. It has no effect on normal searches.
+
+| Setting position | Behaviour |
+| ---------------- | --------- |
+| 0 (left)         | Meaning only. Results are ranked by the semantic match. |
+| 1 - 99           | Hybrid. Keyword and semantic scores are normalised and combined using the percentage as the keyword weight. |
+| 100 (right)      | Keyword only. The keyword match is run on the semantic index, with no embedding request. |
+
+**Note:** Hybrid queries cannot be sorted by field, so the date sort order is ignored when the setting is between 1 and 99.
+
 ## Test Setup
 In order to run the PHP Unit tests for this plugin you need to setup and configure an Elasticsearch instance as will as supply the instance details to Moodle.
 You need to define:
@@ -356,13 +405,3 @@ If you would like commercial support or would like to sponsor additional improve
 to this plugin please contact us:
 
 https://www.catalyst-au.net/contact-us
-
-## Semantic search (AWS OpenSearch 3.x)
-
-For a manual, step by step walkthrough of the OpenSearch setup and the hybrid query, see [docs/opensearch-semantic-setup.md](docs/opensearch-semantic-setup.md).
-
-1. Fill in the Bedrock settings, then open *Site administration > Plugins > Search > Elasticsearch > Semantic search setup* and run the setup. It creates the connector, model, ingest pipeline and the `semantic_<index>` index.
-2. Run search indexing. Documents of courses in the semantic scope are written to both indexes; other courses only to the normal index.
-3. The daily `semantic_sync_task` removes courses that left the scope and adds documents that are missing from the semantic index (for example after a scope change).
-4. Web service `search_elastic_search` with `semantic=true` searches only the semantic index with the same filters as a keyword search; the course scope only limits what is indexed. An empty query, a disabled feature or a failure returns no results. `semantic=false` searches the normal index only.
-5. *Semantic search ranking balance* (`semanticvskeyword`, default 30) sets how a semantic search ranks results: 0 is neural only, 100 is keyword only (text clause on the semantic index, no embedding call), and anything between is a `hybrid` query whose scores are normalised and weighted by an inline `search_pipeline`. The `semantic` flag does not change the balance. Hybrid queries cannot be sorted by field, so the date sort is ignored between 1 and 99.
