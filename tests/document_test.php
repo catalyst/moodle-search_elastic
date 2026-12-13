@@ -143,6 +143,7 @@ final class document_test extends \advanced_testcase {
         $rec->content = "elastic";
         $area = new \core_mocksearch\search\mock_search_area();
         $record = $this->generator->create_record($rec);
+        // phpcs:ignore moodle.PHP.ForbiddenFunctions.Found
         $info = unserialize($record->info);
 
         // Mock out and add missing data to stub record object.
@@ -193,6 +194,7 @@ final class document_test extends \advanced_testcase {
         $rec->content = "elastic";
         $area = new \core_mocksearch\search\mock_search_area();
         $record = $this->generator->create_record($rec);
+        // phpcs:ignore moodle.PHP.ForbiddenFunctions.Found
         $info = unserialize($record->info);
 
         // Mock out and add missing data to stub record object.

@@ -94,7 +94,8 @@ class enrich_form extends \moodleform {
     private function get_enrich_options($classnames) {
         $options = [];
         foreach ($classnames as $classname) {
-            if ($classname != '\search_elastic\enrich\text\plain_text') { // Filter out plain text process as it always applies.
+            // Filter out plain text process as it always applies.
+            if ($classname != '\search_elastic\enrich\text\plain_text') {
                 $options[$classname] = $classname::get_enrich_name();
             }
         }

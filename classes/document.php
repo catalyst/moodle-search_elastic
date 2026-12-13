@@ -211,7 +211,8 @@ class document extends \core_search\document {
     private function get_enrichment_processors() {
         $processors = [];
 
-        if ($this->fileindexing == true) { // Only look for processors if file indexing is enabled.
+        // Only look for processors if file indexing is enabled.
+        if ($this->fileindexing == true) {
             $processors[] = '\search_elastic\enrich\text\plain_text';  // Plain text processing is always enabled.
 
             // Text extraction processing.
@@ -239,9 +240,11 @@ class document extends \core_search\document {
         $filetext = '';
 
         $processors = $this->get_enrichment_processors();  // Make a list of enabled enrichment processors.
-        foreach ($processors as $processor) {  // Loop through processors to see if they support this files mimetype.
+        // Loop through processors to see if they support this files mimetype.
+        foreach ($processors as $processor) {
             $proc = new $processor($this->config);
-            if ($proc->can_analyze($file)) {  // Sequentially process the file apppending results to $filetext.
+            // Sequentially process the file apppending results to $filetext.
+            if ($proc->can_analyze($file)) {
                 try {
                     $filetext .= $proc->analyze_file($file);
                 } catch (\Throwable $e) {
