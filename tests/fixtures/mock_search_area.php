@@ -16,7 +16,6 @@
 
 namespace core_mocksearch\search;
 
-
 /**
  * Component implementing search for testing purposes.
  *
