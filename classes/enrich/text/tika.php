@@ -119,7 +119,7 @@ class tika extends base_enrich {
             $url = $this->tikahostname . ':' . $this->tikaport;
             $response = (new \search_elastic\esrequest())->get($url);
             return $response->getStatusCode() == 200;
-        } catch (Throwable) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+        } catch (Throwable) {
             // Connection failed due to unreachable host or connection refused.
             return false;
         }

@@ -16,7 +16,6 @@
 
 namespace core_mocksearch\search;
 
-
 /**
  * Component implementing search for testing purposes.
  *
@@ -46,6 +45,9 @@ class mock_boost_area extends \core_mocksearch\search\mock_search_area {
 
     /**
      * Mock get_recordset_by_timestamp.
+     *
+     * @param int $modifiedfrom Timestamp to fetch records modified from.
+     * @return \moodle_recordset
      */
     public function get_recordset_by_timestamp($modifiedfrom = 0) {
         global $DB;
@@ -63,9 +65,11 @@ class mock_boost_area extends \core_mocksearch\search\mock_search_area {
 
     /**
      * A helper function that will turn a record into 'data array', for use with document building.
-     * @param $record
+     * @param \stdClass $record Mock record.
+     * @return array
      */
     public function convert_record_to_doc_array($record) {
+        // phpcs:ignore moodle.PHP.ForbiddenFunctions.Found
         $docdata = (array)unserialize($record->info);
         $docdata['areaid'] = $this->get_area_id();
         $docdata['itemid'] = $record->id;
@@ -76,10 +80,15 @@ class mock_boost_area extends \core_mocksearch\search\mock_search_area {
 
     /**
      * Mock get_document.
+     *
+     * @param \stdClass $record Mock record.
+     * @param array $options Document options.
+     * @return \core_search\document
      */
     public function get_document($record, $options = []) {
         global $USER;
 
+        // phpcs:ignore moodle.PHP.ForbiddenFunctions.Found
         $info = unserialize($record->info);
 
         // Prepare associative array with data from DB.
@@ -99,6 +108,8 @@ class mock_boost_area extends \core_mocksearch\search\mock_search_area {
 
     /**
      * Mock attach_files.
+     *
+     * @param \core_search\document $document Document to attach files to.
      */
     public function attach_files($document) {
         global $DB;
@@ -107,6 +118,7 @@ class mock_boost_area extends \core_mocksearch\search\mock_search_area {
             return;
         }
 
+        // phpcs:ignore moodle.PHP.ForbiddenFunctions.Found
         $info = unserialize($record->info);
         foreach ($info->attachfileids as $fileid) {
             $document->add_stored_file($fileid);
@@ -121,12 +133,16 @@ class mock_boost_area extends \core_mocksearch\search\mock_search_area {
     }
 
     /**
-     * Mock uses_file_indexing.
+     * Mock check_access.
+     *
+     * @param int $id Item id.
+     * @return int Access constant.
      */
     public function check_access($id) {
         global $DB, $USER;
 
         if ($record = $DB->get_record('temp_mock_search_area', ['id' => $id])) {
+            // phpcs:ignore moodle.PHP.ForbiddenFunctions.Found
             $info = unserialize($record->info);
 
             if (in_array($USER->id, $info->denyuserids)) {
@@ -139,6 +155,9 @@ class mock_boost_area extends \core_mocksearch\search\mock_search_area {
 
     /**
      * Mock get_doc_url.
+     *
+     * @param \core_search\document $doc Document.
+     * @return \moodle_url
      */
     public function get_doc_url(\core_search\document $doc) {
         return new \moodle_url('/index.php');
@@ -146,6 +165,9 @@ class mock_boost_area extends \core_mocksearch\search\mock_search_area {
 
     /**
      * Mock get_context_url.
+     *
+     * @param \core_search\document $doc Document.
+     * @return \moodle_url
      */
     public function get_context_url(\core_search\document $doc) {
         return new \moodle_url('/index.php');
@@ -153,6 +175,9 @@ class mock_boost_area extends \core_mocksearch\search\mock_search_area {
 
     /**
      * Mock get_visible_name.
+     *
+     * @param bool $lazyload Whether to return a lazy-loaded string.
+     * @return string
      */
     public function get_visible_name($lazyload = false) {
         return 'Mock search area';

@@ -37,9 +37,9 @@ class MockRekognition {
      * @param array $params params normally passed to client.
      * @return array $results The mock results.
      */
-    // @codingStandardsIgnoreStart
+    // phpcs:disable moodle.NamingConventions.ValidFunctionName.LowercaseMethod,moodle.Commenting.MissingDocblock.Function
     public function detectLabels($params) {
-        // @codingStandardsIgnoreEnd
+        // phpcs:enable moodle.NamingConventions.ValidFunctionName.LowercaseMethod,moodle.Commenting.MissingDocblock.Function
         $results = [
                 'Labels' => [
                          [ 'Name' => 'black',
@@ -57,9 +57,9 @@ class MockRekognition {
      * @param array $params params normally passed to client.
      * @return array $results The mock results.
      */
-    // @codingStandardsIgnoreStart
+    // phpcs:disable moodle.NamingConventions.ValidFunctionName.LowercaseMethod,moodle.Commenting.MissingDocblock.Function
     public function detectText($params) {
-        // @codingStandardsIgnoreEnd
+        // phpcs:enable moodle.NamingConventions.ValidFunctionName.LowercaseMethod,moodle.Commenting.MissingDocblock.Function
         $results = [
             'TextDetections' => [
                  [ 'DetectedText' => 'thecolor',

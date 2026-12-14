@@ -235,7 +235,7 @@ class error_service {
      * @param  string $message Error message
      * @param  array|null $docdata Array of document data
      * @param  int $debuglevel The level at which the debugging statement should show
-     * @param  string Error type
+     * @param  string $errortype Error type
      */
     private static function store_document_error(
         string $message,

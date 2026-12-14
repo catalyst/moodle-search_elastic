@@ -97,9 +97,8 @@ class engine extends \core_search\engine {
      */
     private function log($msg) {
         if ($this->config->logging) {
-            // @codingStandardsIgnoreStart
+            // phpcs:ignore moodle.PHP.ForbiddenFunctions.FoundWithAlternative
             error_log('search_elastic: ' . $msg);
-            // @codingStandardsIgnoreEnd
         }
     }
 
