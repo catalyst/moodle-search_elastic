@@ -31,9 +31,12 @@
 
 namespace search_elastic;
 
+use search_elastic\local\document_filter;
 use search_elastic\local\chunking\manager;
 use search_elastic\local\chunking\fixed_size;
+use search_elastic\local\semantic\area_scope;
 use search_elastic\local\semantic\indexer;
+use search_elastic\local\semantic\sync_state;
 use search_elastic\local\semantic\model_factory;
 use search_elastic\local\semantic\client;
 use search_elastic\local\semantic\schema;
@@ -114,23 +117,41 @@ class engine extends \core_search\engine {
     }
 
     /**
-     * Queue a document, or its chunks, for the semantic index. Never affects the keyword index.
+     * The documents to write to the semantic index for a document: one, or one per chunk when the content is chunked.
      *
      * @param array $docdata Document as sent to the keyword index.
-     * @param array $contentchunks Chunks from the chunking strategy; more than one means the document is chunked.
+     * @return array[]
      */
-    private function add_to_semantic_index(array $docdata, array $contentchunks = []): void {
-        if (!($indexer = $this->get_semantic_indexer())) {
-            return;
+    public function get_semantic_documents(array $docdata): array {
+        $chunks = [];
+        if (manager::is_chunking_enabled() && !empty($docdata['content'])) {
+            $chunks = manager::get_configured_strategy()->chunk($docdata['content'], manager::get_chunking_options());
         }
-        $docs = [$docdata];
-        if (count($contentchunks) > 1) {
-            $docs = [];
-            foreach (array_values($contentchunks) as $i => $chunk) {
-                $docs[] = $this->create_chunk_data($docdata, $i + 1, count($contentchunks), $chunk);
-            }
+        if (count($chunks) <= 1) {
+            return [$docdata];
         }
-        $indexer->add($docs);
+
+        $docs = [];
+        foreach (array_values($chunks) as $i => $chunk) {
+            $docs[] = $this->create_chunk_data($docdata, $i + 1, count($chunks), $chunk);
+        }
+
+        return $docs;
+    }
+
+    /**
+     * Returns a search area instance. Semantic search may use areas that are not enabled globally.
+     *
+     * @param string $areaid
+     * @return \core_search\base|bool
+     */
+    protected function get_search_area($areaid) {
+        if (!area_scope::is_custom()) {
+            return parent::get_search_area($areaid);
+        }
+        $this->cachedareas[$areaid] ??= \core_search\manager::get_search_area($areaid);
+
+        return $this->cachedareas[$areaid];
     }
 
     /**
@@ -672,7 +693,7 @@ class engine extends \core_search\engine {
         }
 
         foreach ($files as $fileid => $file) {
-            $filedocdata = $document->export_file_for_engine($file);
+            $filedocdata = document_filter::clean_docdata($document->export_file_for_engine($file));
             $filetext = $filedocdata['filetext'] ?? '';
 
             $needschunking = false;
@@ -822,9 +843,13 @@ class engine extends \core_search\engine {
             }
 
             $lastindexeddoc = $document->get('modified');
-            $docdata = $document->export_for_engine();
-
             $numrecords++;
+
+            if (!document_filter::should_index_document($document)) {
+                $numdocsignored++;
+                continue;
+            }
+            $docdata = document_filter::clean_docdata($document->export_for_engine());
 
             $needschunking = false;
             $contentchunks = [];
@@ -850,8 +875,6 @@ class engine extends \core_search\engine {
                 $numdocsignored += $ignored;
             }
 
-            $this->add_to_semantic_index($docdata, $contentchunks);
-
             if ($options['indexfiles']) {
                 $searcharea->attach_files($document);
                 $this->process_document_files($document);
@@ -859,7 +882,6 @@ class engine extends \core_search\engine {
         }
 
         $numdocsignored += $this->batch_add_documents(false, true, true);
-        $this->get_semantic_indexer()?->flush();
         $numdocs = $numrecords - $numdocsignored;
 
         if (method_exists($this, 'supports_add_document_batch')) {
@@ -1270,7 +1292,10 @@ class engine extends \core_search\engine {
      * @return bool
      */
     public function add_document($document, $fileindexing = false, $luceneversion = 0) {
-        $docdata = $document->export_for_engine();
+        if (!document_filter::should_index_document($document)) {
+            return false;
+        }
+        $docdata = document_filter::clean_docdata($document->export_for_engine());
 
         if (!$luceneversion) {
             $luceneversion = $this->get_es_lucene_version();
@@ -1295,8 +1320,6 @@ class engine extends \core_search\engine {
             $needschunking = (count($contentchunks)) > 1;
         }
 
-        $this->add_to_semantic_index($docdata, $needschunking ? $contentchunks : []);
-        $this->get_semantic_indexer()?->flush();
 
         if (!$needschunking) {
             $url = $this->get_url();
@@ -1750,6 +1773,7 @@ class engine extends \core_search\engine {
 
         if ($areaid === false) {
             $this->get_semantic_indexer()?->delete_all();
+            sync_state::reset();
             // Delete all your search engine index contents.
             // Response will return acknowledged True if deletion worked,
             // or a status of not found if index doesn't exist.
@@ -1766,6 +1790,7 @@ class engine extends \core_search\engine {
             // Delete all documents in a specific area.
             $this->delete_by_area($areaid);
             $this->get_semantic_indexer()?->delete_by_area($areaid);
+            sync_state::forget_area($areaid);
             $returnval = true;
         }
         return $returnval;

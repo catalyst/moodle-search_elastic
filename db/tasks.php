@@ -28,8 +28,8 @@ $tasks = [
     [
         'classname' => 'search_elastic\task\semantic_sync_task',
         'blocking' => 0,
-        'minute' => '30',
-        'hour' => '2',
+        'minute' => '*/30',
+        'hour' => '*',
         'day' => '*',
         'month' => '*',
         'dayofweek' => '*',

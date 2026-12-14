@@ -103,35 +103,52 @@ final class indexer_test extends \advanced_testcase {
     }
 
     /**
-     * Sync removes courses that left the scope, and copies only the documents that are missing.
+     * Sync removes areas and courses that are no longer wanted and indexes the selected areas, even when they are not
+     * enabled globally.
      */
-    public function test_sync_removes_and_backfills(): void {
+    public function test_sync_uses_custom_areas(): void {
         $this->resetAfterTest();
+        $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
-        $doc = ['id' => 'a', 'courseid' => (int) $course->id, 'content' => 'text', 'type' => 1];
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id, 'content' => 'Semantic text']);
+        set_config('semanticcustomareas', 1, 'search_elastic');
+        area_scope::set_enabled('mod_page-activity', true);
+        sync_state::save(['areas' => [], 'courses' => [(int) $course->id]]);
 
         $client = $this->get_client([
-            $this->json(['aggregations' => ['courses' => ['buckets' => [['key' => 999, 'doc_count' => 3]]]]]),
+            $this->json(['aggregations' => ['values' => ['buckets' => [['key' => 'mod_forum-post'], ['key' => 'mod_page-activity']]]]]),
             $this->json(['deleted' => 3]),
-            $this->json(['aggregations' => ['courses' => ['buckets' => [['key' => (int) $course->id, 'doc_count' => 2]]]]]),
-            $this->json(['aggregations' => ['courses' => ['buckets' => []]]]),
-            $this->json(['hits' => ['hits' => [
-                ['_id' => 'a', '_source' => $doc],
-                ['_id' => 'b', '_source' => ['id' => 'b'] + $doc],
-            ]]]),
-            $this->json(['hits' => ['hits' => [['_id' => 'a']]]]),
+            $this->json(['aggregations' => ['values' => ['buckets' => [['key' => 999]]]]]),
+            $this->json(['deleted' => 1]),
             $this->json(['errors' => false]),
         ]);
         $indexer = new indexer($client, 'https://d.example', 'moodle');
-        $sync = new sync($client, 'https://d.example', 'moodle', $indexer);
+        $sync = new sync($client, 'https://d.example', 'moodle', $indexer, fn(array $doc) => [$doc]);
 
-        $removed = $sync->remove_out_of_scope([(int) $course->id]);
-        $copied = $sync->backfill([(int) $course->id], time() + 60);
+        $result = $sync->run(time() + 60);
 
-        $this->assertSame([999], $removed);
-        $this->assertSame(1, $copied);
+        $this->assertSame(['mod_forum-post'], $result['removedareas']);
+        $this->assertSame([999], $result['removedcourses']);
+        $this->assertSame(1, $result['indexed']);
         $bulk = (string) end($this->history)['request']->getBody();
-        $this->assertStringContainsString('"_id":"b"', $bulk);
-        $this->assertStringNotContainsString('"_id":"a"', $bulk);
+        $this->assertStringContainsString('"_id":"mod_page-activity-' . $page->id . '"', $bulk);
+        $this->assertArrayHasKey('mod_page-activity', sync_state::get()['areas']);
+    }
+
+    /**
+     * Custom areas are off by default, and then the globally enabled areas apply.
+     */
+    public function test_area_scope(): void {
+        $this->resetAfterTest();
+        $this->assertFalse(area_scope::is_custom());
+        $this->assertSame(array_keys(\core_search\manager::get_search_areas_list(true)), area_scope::get_areaids());
+
+        set_config('semanticcustomareas', 1, 'search_elastic');
+        $this->assertSame([], area_scope::get_areaids());
+        area_scope::set_enabled('mod_page-activity', true);
+        area_scope::set_enabled('nonexistent-area', true);
+        $this->assertSame(['mod_page-activity'], area_scope::get_areaids());
+        area_scope::set_enabled('mod_page-activity', false);
+        $this->assertSame([], area_scope::get_areaids());
     }
 }

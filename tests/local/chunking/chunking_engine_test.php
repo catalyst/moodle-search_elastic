@@ -259,7 +259,7 @@ final class chunking_engine_test extends advanced_testcase {
         global $DB;
 
         $course = $this->getDataGenerator()->create_course();
-        $forum = $this->getDataGenerator()->create_module('forum', ['course' => $course->id]);
+        $forum = $this->getDataGenerator()->create_module('forum', ['course' => $course->id, 'type' => 'news']);
 
         $largecontent = str_repeat("This is a test sentence. ", 2000);
 
@@ -315,7 +315,7 @@ final class chunking_engine_test extends advanced_testcase {
         global $DB;
 
         $course = $this->getDataGenerator()->create_course();
-        $forum = $this->getDataGenerator()->create_module('forum', ['course' => $course->id]);
+        $forum = $this->getDataGenerator()->create_module('forum', ['course' => $course->id, 'type' => 'news']);
 
         // Chunk max size of 2000.
         set_config('fs_chunkmaxsize', 2000, 'search_elastic');
@@ -433,7 +433,7 @@ final class chunking_engine_test extends advanced_testcase {
 
         // Create and index a large document.
         $course = $this->getDataGenerator()->create_course();
-        $forum = $this->getDataGenerator()->create_module('forum', ['course' => $course->id]);
+        $forum = $this->getDataGenerator()->create_module('forum', ['course' => $course->id, 'type' => 'news']);
 
         $randombytes = random_bytes(20);
         $uniqueterm = 'uniqueterm' . '_' . bin2hex($randombytes);
@@ -489,7 +489,7 @@ final class chunking_engine_test extends advanced_testcase {
 
         // Create and index a large document.
         $course = $this->getDataGenerator()->create_course();
-        $forum = $this->getDataGenerator()->create_module('forum', ['course' => $course->id]);
+        $forum = $this->getDataGenerator()->create_module('forum', ['course' => $course->id, 'type' => 'news']);
 
         for ($i = 0; $i < 2; $i++) {
             // Create and index a large document.

@@ -42,6 +42,9 @@ class indexer {
     /** @var array[] Documents in the bulk request, by id, kept to record failures. */
     private array $pending = [];
 
+    /** @var int Documents that could not be written. */
+    private int $failures = 0;
+
     /** @var bool[]|null Course id => true for courses in scope, loaded on first use. */
     private ?array $scope = null;
 
@@ -142,6 +145,15 @@ class indexer {
     }
 
     /**
+     * Number of documents that could not be written so far.
+     *
+     * @return int
+     */
+    public function get_failure_count(): int {
+        return $this->failures;
+    }
+
+    /**
      * Delete one document.
      *
      * @param string $id
@@ -213,6 +225,7 @@ class indexer {
      * @param array[] $docs
      */
     private function record_failure(string $reason, array $docs): void {
+        $this->failures += count($docs);
         foreach ($docs as $doc) {
             error_service::record_document_error(
                 get_string('semanticindexfail', 'search_elastic', $reason),

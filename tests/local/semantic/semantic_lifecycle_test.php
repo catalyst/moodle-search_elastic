@@ -155,6 +155,13 @@ final class semantic_lifecycle_test extends \advanced_testcase {
         $iterator = new \core\dml\recordset_walk($recordset, [$area, 'get_document'], $options);
         $this->engine->add_documents($iterator, $area, $options);
         $recordset->close();
+
+        // The semantic sync task writes the semantic index, from the areas selected for it.
+        set_config('semanticcustomareas', 1, 'search_elastic');
+        area_scope::set_enabled('mod_page-activity', true);
+        $indexer = $this->engine->get_semantic_indexer();
+        (new sync(new esrequest(), $this->engine->get_url(), get_config('search_elastic', 'index'), $indexer,
+            fn(array $doc) => $this->engine->get_semantic_documents($doc)))->run(time() + 120);
         sleep(2);
 
         // Both indexes hold the document.
@@ -191,6 +198,56 @@ final class semantic_lifecycle_test extends \advanced_testcase {
         $this->assertSame([], $this->search->search($this->query('pineapple', $course->id)));
         $semantic = $this->search->search($this->query('a sweet tropical fruit', $course->id, true));
         $this->assertSame([], $this->get_cmids($semantic));
+    }
+
+    /**
+     * Semantic search only finds content of the areas selected for it, and drops an area once it is deselected.
+     */
+    public function test_custom_areas_control_semantic_results(): void {
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', [
+            'course' => $course->id,
+            'name' => 'Tropical fruit guide',
+            'content' => '<p>The pineapple is a sweet tropical fruit that grows in warm climates.</p>',
+        ]);
+        $cm = get_coursemodule_from_instance('page', $page->id);
+        $area = \core_search\manager::get_search_area('mod_page-activity');
+        $recordset = $area->get_document_recordset(0, \context_module::instance($cm->id));
+        $options = ['indexfiles' => false, 'lastindexedtime' => 0];
+        $this->engine->add_documents(new \core\dml\recordset_walk($recordset, [$area, 'get_document'], $options), $area, $options);
+        $recordset->close();
+
+        $sync = fn() => (new sync(new esrequest(), $this->engine->get_url(), get_config('search_elastic', 'index'),
+            $this->engine->get_semantic_indexer(), fn(array $doc) => $this->engine->get_semantic_documents($doc)))
+            ->run(time() + 120);
+        $semanticfind = fn() => $this->get_cmids(
+            $this->search->search($this->query('a sweet tropical fruit', $course->id, true))
+        );
+        set_config('semanticcustomareas', 1, 'search_elastic');
+
+        // No area selected: nothing is indexed semantically, but keyword search still works.
+        $sync();
+        sleep(2);
+        $this->assertSame([], $semanticfind());
+        $this->assertSame([(int) $cm->id], $this->get_cmids($this->search->search($this->query('pineapple', $course->id))));
+
+        // Another area selected: still not found.
+        area_scope::set_enabled('mod_forum-post', true);
+        $sync();
+        sleep(2);
+        $this->assertSame([], $semanticfind());
+
+        // The page area selected: found.
+        area_scope::set_enabled('mod_page-activity', true);
+        $sync();
+        sleep(2);
+        $this->assertContains((int) $cm->id, $semanticfind());
+
+        // Deselected: removed again.
+        area_scope::set_enabled('mod_page-activity', false);
+        $sync();
+        sleep(2);
+        $this->assertSame([], $semanticfind());
     }
 
     /**

@@ -326,7 +326,7 @@ Assuming you have already followed the basic installation steps and enabled Requ
 6. Set the *Bedrock IAM role ARN* (the role from step 2), *Bedrock region*, *Bedrock embedding model* and *Embedding dimension*.
 7. Click the *Save Changes* button. The *Bedrock connection test* on the same page checks the credentials and the model.
 8. Open *Semantic search setup* from the same page and click *Run setup*. This creates the Bedrock connector, the model, the ingest pipeline and the `semantic_<index>` index. Each step should show OK. Running it again is safe as only missing items are created.
-9. To populate the semantic index, run the indexer. `sudo -u www-data php search/cli/indexer.php --force`
+9. To populate the semantic index, run the scheduled task. `sudo -u www-data php admin/cli/scheduled_task.php --execute='\search_elastic\task\semantic_sync_task'` It then runs every 30 minutes, and only indexes what changed.
 
 If you later change the model or dimension, use *Rebuild semantic index* on the setup page.
 
@@ -346,7 +346,17 @@ By default all courses, except the site home, are added to the semantic index. T
 3. Enter one condition per line, in the format `shortname=value`, using course custom fields.
 4. Click the *Save Changes* button.
 
-Use the *View the courses currently in scope* link to see which courses match. The scope only affects what is indexed, it never limits a search. The *Synchronise the semantic search index* scheduled task runs daily to remove courses that have left the scope and to add any missing documents.
+Use the *View the courses currently in scope* link to see which courses match. The scope only affects what is indexed, it never limits a search. The *Synchronise the semantic search index* scheduled task removes courses that have left the scope and indexes courses that have joined it.
+
+### Semantic Search Areas
+By default the semantic index holds the search areas that are enabled in *Site administration > Search > Manage global search*. To choose different areas for semantic search:
+
+1. Configure the Elasticsearch plugin at: *Site administration > Plugins > Search > Elastic > Semantic search settings*
+2. Select the *Use custom search areas for semantic search* checkbox.
+3. Click the *Save Changes* button.
+4. Open *Choose the search areas for semantic search* and enable the areas you want. All areas are off until you enable them.
+
+The list is separate from the global one, so an area can be enabled for one and not the other. The page can be edited while the checkbox is off, but only applies once it is selected. The *Synchronise the semantic search index* scheduled task is the only thing that writes to the semantic index. It indexes the selected areas, and removes the documents of areas that are no longer selected, when it next runs.
 
 ### Semantic Search Ranking Balance
 The *Semantic search ranking balance* setting controls how semantic searches rank results. It has no effect on normal searches.

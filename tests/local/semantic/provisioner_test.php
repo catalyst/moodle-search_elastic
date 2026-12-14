@@ -91,6 +91,7 @@ final class provisioner_test extends \advanced_testcase {
      * Setup on an empty domain creates every resource, in order.
      */
     public function test_setup_creates_everything(): void {
+        $this->resetAfterTest();
         $provisioner = $this->get_provisioner([
             $this->json(['hits' => ['hits' => []]]),
             $this->json(['connector_id' => 'c1']),

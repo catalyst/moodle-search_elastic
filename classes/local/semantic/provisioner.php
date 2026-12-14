@@ -148,6 +148,7 @@ class provisioner {
      */
     public function rebuild(): array {
         $this->request('DELETE', '/' . schema::get_index_name($this->index));
+        sync_state::reset();
         return $this->run(true);
     }
 
@@ -293,6 +294,7 @@ class provisioner {
         if ($code >= 300) {
             return $this->result(self::STATE_FAILED, $this->describe_error($code, $body));
         }
+        sync_state::reset();
 
         return $this->result(self::STATE_OK, $name);
     }

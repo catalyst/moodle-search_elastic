@@ -19,11 +19,10 @@ namespace search_elastic\task;
 use core\task\scheduled_task;
 use search_elastic\engine;
 use search_elastic\esrequest;
-use search_elastic\local\semantic\course_scope;
 use search_elastic\local\semantic\sync;
 
 /**
- * Keeps the semantic index in line with the course scope: removes courses that left it, adds the missing ones.
+ * Writes the semantic index: the areas selected for semantic search, within the course scope.
  *
  * @package    search_elastic
  * @copyright  2026 Catalyst IT
@@ -31,7 +30,7 @@ use search_elastic\local\semantic\sync;
  */
 class semantic_sync_task extends scheduled_task {
     /** @var int Seconds after which no new batch is started. */
-    private const TIME_LIMIT = 1800;
+    private const TIME_LIMIT = 1500;
 
     /**
      * Get a descriptive name for this task (shown to admins).
@@ -53,12 +52,17 @@ class semantic_sync_task extends scheduled_task {
         }
 
         $config = get_config('search_elastic');
-        $sync = new sync(new esrequest(), $engine->get_url(), $config->index ?: 'moodle', $indexer);
-        $courseids = course_scope::get_courseids();
+        $sync = new sync(
+            new esrequest(),
+            $engine->get_url(),
+            $config->index ?: 'moodle',
+            $indexer,
+            fn(array $docdata) => $engine->get_semantic_documents($docdata)
+        );
 
-        $removed = $sync->remove_out_of_scope($courseids);
-        mtrace('Removed ' . count($removed) . ' out of scope courses from the semantic index.');
-        $copied = $sync->backfill($courseids, time() + self::TIME_LIMIT);
-        mtrace("Added {$copied} documents to the semantic index.");
+        $result = $sync->run(time() + self::TIME_LIMIT);
+        mtrace('Removed ' . count($result['removedareas']) . ' areas and ' . count($result['removedcourses']) .
+            ' courses from the semantic index.');
+        mtrace("Added {$result['indexed']} documents to the semantic index.");
     }
 }

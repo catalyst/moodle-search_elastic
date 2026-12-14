@@ -305,6 +305,16 @@ if ($hassiteconfig) {
         30
     ));
 
+    $semanticsettings->add(new admin_setting_configcheckbox(
+        'search_elastic/semanticcustomareas',
+        get_string('semanticcustomareas', 'search_elastic'),
+        get_string('semanticcustomareas_desc', 'search_elastic', html_writer::link(
+            new \core\url('/search/engine/elastic/semanticareas.php'),
+            get_string('semanticareaslink', 'search_elastic')
+        )),
+        0
+    ));
+
     $semanticsettings->add(new admin_setting_heading('semanticscopesettings', get_string('semanticscopesettings', 'search_elastic'), ''));
     $semanticsettings->add(new admin_setting_configselect(
         'search_elastic/semanticscopemode',
@@ -345,8 +355,11 @@ if ($hassiteconfig) {
         'search_elastic_semanticcourses',
         get_string('semanticcourses', 'search_elastic'),
         new \core\url('/search/engine/elastic/semanticcourses.php'),
-        'moodle/site:config',
-        true
+    ));
+    $ADMIN->add('search_elastic', new admin_externalpage(
+        'search_elastic_semanticareas',
+        get_string('semanticareas', 'search_elastic'),
+        new \core\url('/search/engine/elastic/semanticareas.php'),
     ));
     $settings = null;
 }
