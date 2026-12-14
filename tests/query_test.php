@@ -159,6 +159,34 @@ final class query_test extends \advanced_testcase {
     }
 
     /**
+     * Test the context boost and the configured area boosts are all kept in a location ordered search.
+     */
+    public function test_get_query_location_order_keeps_all_boosts(): void {
+        $this->resetAfterTest();
+        set_config('boost_mod_forum_post', 50, 'search_elastic');
+
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $context = \context_module::instance($page->cmid);
+
+        $querydata = new \stdClass();
+        $querydata->q = '*';
+        $querydata->timestart = 0;
+        $querydata->timeend = 0;
+        $querydata->order = 'location';
+        $querydata->context = $context;
+
+        $result = (new \search_elastic\query())->get_query($querydata, true);
+        $should = $result['query']['bool']['should'];
+
+        $this->assertCount(3, $should);
+        $this->assertEquals($course->id, $should[0]['match']['courseid']['query']);
+        $this->assertEquals($context->id, $should[1]['match']['contextid']['query']);
+        $this->assertEquals('mod_forum-post', $should[2]['match']['areaid']['query']);
+        $this->assertEquals(50, $should[2]['match']['areaid']['boost']);
+    }
+
+    /**
      * Test date based sorting desc.
      */
     public function test_get_query_date_sort_desc(): void {

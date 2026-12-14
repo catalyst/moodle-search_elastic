@@ -472,13 +472,13 @@ class error_service {
             $fileerrorcount = 0;
             $filesskipped = 0;
 
-            $errordocid = explode('_', $error->get('docid'));
+            $errorfileid = self::extract_fileid((string) $error->get('docid'));
             foreach ($files as $file) {
                 $filedocdata = $document->export_file_for_engine($file);
                 // If the document ID is numeric, it means the index is for a file resource.
                 // There is no need to index all the files related to the parent document when
                 // we are only re-indexing a single file document.
-                if (is_numeric($errordocid) && ($errordocid[0] !== $filedocdata['id'])) {
+                if ($errorfileid !== null && $errorfileid !== (int) $filedocdata['id']) {
                     continue;
                 }
 

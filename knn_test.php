@@ -36,6 +36,18 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('knnconnectiontest', 'search_elastic'));
 echo html_writer::tag('p', get_string('knntest_desc', 'search_elastic'));
 
+// The test creates and deletes objects on the search server, so it only runs on a POST with a valid sesskey.
+if (!data_submitted() || !optional_param('runtest', 0, PARAM_BOOL)) {
+    echo $OUTPUT->single_button(
+        new moodle_url($PAGE->url, ['runtest' => 1]),
+        get_string('knntest_link', 'search_elastic'),
+        'post'
+    );
+    echo $OUTPUT->footer();
+    exit;
+}
+require_sesskey();
+
 $check = new knn_ready_check();
 $start = microtime(true);
 $result = $check->get_result();
@@ -69,7 +81,9 @@ if ($result->get_status() === result::NA) {
         result::WARNING => 'warning',
         default => 'error',
     };
-    $message = $result->get_status() === result::OK ? get_string('knntest_ok', 'search_elastic') : get_string('knntest_notok', 'search_elastic');
+    $message = $result->get_status() === result::OK
+        ? get_string('knntest_ok', 'search_elastic')
+        : get_string('knntest_notok', 'search_elastic');
     echo $OUTPUT->notification($message, $type);
 }
 

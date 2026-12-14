@@ -31,6 +31,9 @@ namespace search_elastic;
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class esrequest {
+    /** @var int Request timeout in seconds when none is configured, so a stalled server cannot block a request forever. */
+    public const DEFAULT_TIMEOUT = 60;
+
     /**
      * @var bool True if we should sign requests, false if not.
      */
@@ -58,8 +61,9 @@ class esrequest {
         $this->config = get_config('search_elastic');
         $this->signing = (isset($this->config->signing) ? (bool)$this->config->signing : false);
 
+        $configuredtimeout = isset($this->config->timeout) ? intval($this->config->timeout) : 0;
         $config = [
-            'timeout' => $timeout != null ? $timeout : (isset($this->config->timeout) ? intval($this->config->timeout) : 0),
+            'timeout' => $timeout != null ? $timeout : ($configuredtimeout > 0 ? $configuredtimeout : self::DEFAULT_TIMEOUT),
             'connect_timeout' => isset($this->config->connecttimeout) ? intval($this->config->connecttimeout) : 5,
         ];
 

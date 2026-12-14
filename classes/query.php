@@ -442,7 +442,7 @@ class query {
                 $contextid = $filters->context->id;
                 $contextboost = $this->consruct_location_boosting('contextid', $contextid, self::CONTEXT_BOOST);
                 if (count($query['query']['bool']['should'])) {
-                    array_merge($query['query']['bool']['should'], $contextboost);
+                    $query['query']['bool']['should'] = array_merge($query['query']['bool']['should'], $contextboost);
                 } else {
                     $query['query']['bool']['should'] = $contextboost;
                 }
@@ -453,7 +453,7 @@ class query {
         if ($boostedareas) {
             $boosting = $this->consruct_boosting($boostedareas);
             if (count($query['query']['bool']['should'])) {
-                array_merge($query['query']['bool']['should'], $boosting);
+                $query['query']['bool']['should'] = array_merge($query['query']['bool']['should'], $boosting);
             } else {
                 $query['query']['bool']['should'] = $boosting;
             }

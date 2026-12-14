@@ -456,4 +456,23 @@ final class esrequest_test extends \advanced_testcase {
         $this->assertEquals(60, $clientconfig['timeout']);
         $this->assertEquals(5, $clientconfig['connect_timeout']);
     }
+
+    /**
+     * Test requests get a finite default timeout when none is configured, so they cannot block indefinitely.
+     */
+    public function test_constructor_default_timeout(): void {
+        $this->resetAfterTest();
+
+        foreach ([null, 0] as $configured) {
+            set_config('timeout', $configured, 'search_elastic');
+            $esrequest = new esrequest();
+
+            $reflection = new \ReflectionClass($esrequest);
+            $clientproperty = $reflection->getProperty('client');
+            $clientproperty->setAccessible(true);
+            $clientconfig = $clientproperty->getValue($esrequest)->getConfig();
+
+            $this->assertEquals(esrequest::DEFAULT_TIMEOUT, $clientconfig['timeout']);
+        }
+    }
 }
