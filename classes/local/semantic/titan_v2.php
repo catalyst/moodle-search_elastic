@@ -84,7 +84,7 @@ class titan_v2 implements embedding_model {
                 'request_body' => '{ "inputText": "${parameters.inputText}", "dimensions": ${parameters.dimensions}, '
                     . '"normalize": ${parameters.normalize}, "embeddingTypes": ${parameters.embeddingTypes} }',
                 'pre_process_function' => 'connector.pre_process.bedrock.embedding',
-                'post_process_function' => 'connector.post_process.bedrock_v2.embedding.float',
+                'post_process_function' => 'connector.post_process.bedrock.embedding',
             ]],
         ];
     }
