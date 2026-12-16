@@ -582,7 +582,7 @@ final class engine_test extends \advanced_testcase {
      * Filter courses and areas.
      */
     public function test_course_area_boosting(): void {
-        set_config('boost_core_mocksearch_mock_boost_area', 20, 'search_elastic');
+        set_config('boost_core_mocksearch_mock_boost_area', 50, 'search_elastic');
 
         // Construct the search object and add it to the engine.
         $rec = new \stdClass();
