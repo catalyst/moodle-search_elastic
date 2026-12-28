@@ -580,7 +580,14 @@ final class error_service_test extends advanced_testcase {
 
         foreach (self::error_status_provider() as $casename => [$status]) {
             // Create error and set specific status.
-            error_service::save_error('status_count_test', 123, $this->coursecontext->id, 'test_area', error::TYPE_INDEXING, 'Test');
+            error_service::save_error(
+                'status_count_test',
+                123,
+                $this->coursecontext->id,
+                'test_area',
+                error::TYPE_INDEXING,
+                'Test'
+            );
 
             $error = error::get_record(['docid' => 'status_count_test']);
             $error->set('status', $status);

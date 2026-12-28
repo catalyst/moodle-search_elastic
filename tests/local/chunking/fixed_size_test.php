@@ -109,11 +109,11 @@ final class fixed_size_test extends advanced_testcase {
      * (Moodle 4.4/4.5) and PHPUnit 11 (Moodle 5.x).
      */
     public function test_chunk_with_overlap(): void {
-        foreach (self::chunk_overlap_provider() as $casename => [
-            'maxsize' => $maxsize,
-            'overlap' => $overlap,
-            'expectednumchunks' => $expectednumchunks,
-        ]) {
+        foreach (self::chunk_overlap_provider() as $casename => $case) {
+            $maxsize = $case['maxsize'];
+            $overlap = $case['overlap'];
+            $expectednumchunks = $case['expectednumchunks'];
+
             $rec = new stdClass();
             $rec->content = <<<EOF
             Lorem Ipsum is simply dummy text of the printing and typesetting industry.

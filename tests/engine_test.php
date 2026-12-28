@@ -194,13 +194,13 @@ final class engine_test extends \advanced_testcase {
     public function test_is_server_ready(): void {
         $originalhostname = get_config('search_elastic', 'hostname');
 
-        foreach (self::is_server_ready_provider() as $casename => [
-            'code' => $code,
-            'ok' => $expectedok,
-            'host' => $host,
-            'searchengine' => $searchengine,
-            'status' => $expectedstatus,
-        ]) {
+        foreach (self::is_server_ready_provider() as $casename => $case) {
+            $code = $case['code'];
+            $expectedok = $case['ok'];
+            $host = $case['host'];
+            $searchengine = $case['searchengine'];
+            $expectedstatus = $case['status'];
+
             // Reset the hostname so a host set by a previous case does not leak into this one.
             set_config('hostname', $originalhostname, 'search_elastic');
 
