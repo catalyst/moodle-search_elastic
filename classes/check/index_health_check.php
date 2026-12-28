@@ -26,9 +26,9 @@ use moodle_url;
 /**
  * Elastic index health check.
  *
- * Currently reports on recent chunking-related errors. If chunking is disabled, this returns NA. If enabled, it queries the search_elastic_errors table
- * for errors classified as TYPE_CHUNKING. If one or more chunking related errors are found, a WARNING
- * result is returned. Otherwise, the check reports OK.
+ * Currently reports on recent chunking-related errors. If chunking is disabled, this returns NA. If enabled, it queries the
+ * search_elastic_errors table for errors classified as TYPE_CHUNKING. If one or more chunking related errors are found,
+ * a WARNING result is returned. Otherwise, the check reports OK.
  *
  * @package     search_elastic
  * @author      Trisha Milan <trishamilan@catalyst-au.net>

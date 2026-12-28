@@ -24,6 +24,8 @@
 
 namespace search_elastic;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+
 defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
@@ -34,8 +36,8 @@ global $CFG;
  * @package     search_elastic
  * @copyright   Matt Porritt <mattp@catalyst-au.net>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers      \search_elastic\query
  */
+#[CoversClass(query::class)]
 final class query_test extends \advanced_testcase {
     /**
      * Test getting areas that have been boosted in plugin config
@@ -446,19 +448,18 @@ final class query_test extends \advanced_testcase {
 
     /**
      * Test query add wildcards construction.
-     * @dataProvider construct_wildcard_data_provider
      *
-     * @param string $q The query string.
-     * @param bool $start Add a wildcard at the start?
-     * @param bool $end Add a wildcard at the end?
-     * @param string $expected Expected result.
+     * The cases are looped over rather than using a data provider so the test behaves the same on PHPUnit 9.6
+     * (Moodle 4.4/4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_construct_wildcard($q, $start, $end, $expected): void {
+    public function test_construct_wildcard(): void {
         // We're testing a private method, so we need to setup reflector magic.
         $method = new \ReflectionMethod('\search_elastic\query', 'add_wildcards');
         $method->setAccessible(true); // Allow accessing of private method.
 
-        $proxy = $method->invoke(new \search_elastic\query(), $q, $start, $end);
-        $this->assertEquals($expected, $proxy);
+        foreach (self::construct_wildcard_data_provider() as $casename => [$q, $start, $end, $expected]) {
+            $proxy = $method->invoke(new \search_elastic\query(), $q, $start, $end);
+            $this->assertEquals($expected, $proxy, 'Case ' . (string) $casename);
+        }
     }
 }

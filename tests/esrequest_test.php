@@ -37,6 +37,7 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\CoversClass;
 
 /**
  * Tests for esrequest class
@@ -44,8 +45,8 @@ use GuzzleHttp\Psr7\Response;
  * @package     search_elastic
  * @copyright   Matt Porritt <mattp@catalyst-au.net>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers      \search_elastic\esrequest
  */
+#[CoversClass(esrequest::class)]
 final class esrequest_test extends \advanced_testcase {
     /**
      * @var \stdClass $cfg Backup of global config.

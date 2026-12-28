@@ -24,6 +24,8 @@
 
 namespace search_elastic\enrich\image;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+
 defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
@@ -35,8 +37,8 @@ require_once($CFG->dirroot . '/search/engine/elastic/tests/fixtures/aws_rekognit
  * @package     search_elastic
  * @copyright   Matt Porritt <mattp@catalyst-au.net>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers      \search_elastic\enrich\image\rekognition
  */
+#[CoversClass(rekognition::class)]
 final class rekognition_test extends \advanced_testcase {
     /**
      * Test image with AWS rekgonition

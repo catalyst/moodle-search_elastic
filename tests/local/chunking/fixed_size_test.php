@@ -27,6 +27,7 @@ namespace search_elastic\local\chunking;
 
 use advanced_testcase;
 use core_mocksearch\search\mock_search_area;
+use PHPUnit\Framework\Attributes\CoversClass;
 use stdClass;
 use testing_data_generator;
 
@@ -41,8 +42,8 @@ require_once($CFG->dirroot . '/search/tests/fixtures/mock_search_area.php');
  * @package     search_elastic
  * @copyright   Trisha Milan <trishamilan@catalyst-au.net>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers      \search_elastic\local\chunking\fixed_size
  */
+#[CoversClass(fixed_size::class)]
 final class fixed_size_test extends advanced_testcase {
     /**
      * @var testing_data_generator
@@ -104,43 +105,47 @@ final class fixed_size_test extends advanced_testcase {
     /**
      * Test chunking with overlap.
      *
-     * @dataProvider chunk_overlap_provider
-     * @param int $maxsize
-     * @param int $overlap
-     * @param int $expectednumchunks
+     * The cases are looped over rather than using a data provider so the test behaves the same on PHPUnit 9.6
+     * (Moodle 4.4/4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_chunk_with_overlap(int $maxsize, int $overlap, int $expectednumchunks): void {
-        $rec = new stdClass();
-        $rec->content = <<<EOF
-        Lorem Ipsum is simply dummy text of the printing and typesetting industry.
-        Lorem Ipsum has been the industry's standard dummy text ever since the 1500s,
-        when an unknown printer took a galley of type and scrambled it to make a type specimen book.
-        It has survived not only five centuries, but also the leap into electronic typesetting,
-        remaining essentially unchanged. It was popularised in the 1960s with the release of
-        Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing
-        software like Aldus PageMaker including versions of Lorem Ipsum.
-        EOF;
-        $area = $this->area;
-        $record = $this->generator->create_record($rec);
-        $doc = $area->get_document($record);
-        $docdata = $doc->export_for_engine();
+    public function test_chunk_with_overlap(): void {
+        foreach (self::chunk_overlap_provider() as $casename => $case) {
+            $maxsize = $case['maxsize'];
+            $overlap = $case['overlap'];
+            $expectednumchunks = $case['expectednumchunks'];
 
-        $options = [
-            'maxsize' => $maxsize,
-            'overlap' => $overlap,
-            'expectednumchunks' => $expectednumchunks,
-        ];
+            $rec = new stdClass();
+            $rec->content = <<<EOF
+            Lorem Ipsum is simply dummy text of the printing and typesetting industry.
+            Lorem Ipsum has been the industry's standard dummy text ever since the 1500s,
+            when an unknown printer took a galley of type and scrambled it to make a type specimen book.
+            It has survived not only five centuries, but also the leap into electronic typesetting,
+            remaining essentially unchanged. It was popularised in the 1960s with the release of
+            Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing
+            software like Aldus PageMaker including versions of Lorem Ipsum.
+            EOF;
+            $area = $this->area;
+            $record = $this->generator->create_record($rec);
+            $doc = $area->get_document($record);
+            $docdata = $doc->export_for_engine();
 
-        $chunkingstrategy = new fixed_size();
-        $chunks = $chunkingstrategy->chunk($docdata['content'], $options);
-        $this->assertCount($expectednumchunks, $chunks);
+            $options = [
+                'maxsize' => $maxsize,
+                'overlap' => $overlap,
+                'expectednumchunks' => $expectednumchunks,
+            ];
 
-        // Last chunk should include end of text.
-        $lastchunk = $chunks[count($chunks) - 1]['text'];
-        $lastwords = array_slice(explode(' ', trim($docdata['content'])), - 5);
+            $chunkingstrategy = new fixed_size();
+            $chunks = $chunkingstrategy->chunk($docdata['content'], $options);
+            $this->assertCount($expectednumchunks, $chunks, (string) $casename);
 
-        foreach ($lastwords as $word) {
-            $this->assertStringContainsString($word, $lastchunk);
+            // Last chunk should include end of text.
+            $lastchunk = $chunks[count($chunks) - 1]['text'];
+            $lastwords = array_slice(explode(' ', trim($docdata['content'])), - 5);
+
+            foreach ($lastwords as $word) {
+                $this->assertStringContainsString($word, $lastchunk, (string) $casename);
+            }
         }
     }
 
@@ -184,41 +189,43 @@ final class fixed_size_test extends advanced_testcase {
     /**
      * Test word boundary characters with no overlap.
      *
-     * @dataProvider word_boundary_provider
-     * @param string $text
-     * @param int $maxsize
+     * The cases are looped over rather than using a data provider so the test behaves the same on PHPUnit 9.6
+     * (Moodle 4.4/4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_word_boundary_chars_with_no_overlap(string $text, int $maxsize): void {
-        $strategy = new fixed_size();
-        $chunks = $strategy->chunk($text, ['maxsize' => $maxsize, 'overlap' => 0]);
+    public function test_word_boundary_chars_with_no_overlap(): void {
+        foreach (self::word_boundary_provider() as $casename => ['text' => $text, 'maxsize' => $maxsize]) {
+            $strategy = new fixed_size();
+            $chunks = $strategy->chunk($text, ['maxsize' => $maxsize, 'overlap' => 0]);
 
-        // With NO overlap, we should be able to reconstruct the exact text.
-        $allchunktext = implode('', array_column($chunks, 'text'));
-        $this->assertEquals($text, $allchunktext);
+            // With NO overlap, we should be able to reconstruct the exact text.
+            $allchunktext = implode('', array_column($chunks, 'text'));
+            $this->assertEquals($text, $allchunktext, (string) $casename);
+        }
     }
 
     /**
      * Test word boundary characters with overlap.
      *
-     * @dataProvider word_boundary_provider
-     * @param string $text
-     * @param int $maxsize
+     * The cases are looped over rather than using a data provider so the test behaves the same on PHPUnit 9.6
+     * (Moodle 4.4/4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_word_boundary_chars_with_overlap(string $text, int $maxsize): void {
-        $strategy = new fixed_size();
-        $chunks = $strategy->chunk($text, ['maxsize' => $maxsize, 'overlap' => 1]);
+    public function test_word_boundary_chars_with_overlap(): void {
+        foreach (self::word_boundary_provider() as $casename => ['text' => $text, 'maxsize' => $maxsize]) {
+            $strategy = new fixed_size();
+            $chunks = $strategy->chunk($text, ['maxsize' => $maxsize, 'overlap' => 1]);
 
-        // Verify no chunk starts with a word boundary character.
-        for ($i = 1; $i < count($chunks); $i++) {
-            $chunktext = $chunks[$i]['text'];
-            $firstchar = substr($chunktext, 0, 1);
-            $this->assertNotContains($firstchar, fixed_size::WORD_BOUNDARY_CHARS);
-        }
+            // Verify no chunk starts with a word boundary character.
+            for ($i = 1; $i < count($chunks); $i++) {
+                $chunktext = $chunks[$i]['text'];
+                $firstchar = substr($chunktext, 0, 1);
+                $this->assertNotContains($firstchar, fixed_size::WORD_BOUNDARY_CHARS, (string) $casename);
+            }
 
-        $originalwords = str_word_count($text, 1);
-        $allchunktext = implode(' ', array_column($chunks, 'text'));
-        foreach ($originalwords as $word) {
-            $this->assertStringContainsString($word, $allchunktext);
+            $originalwords = str_word_count($text, 1);
+            $allchunktext = implode(' ', array_column($chunks, 'text'));
+            foreach ($originalwords as $word) {
+                $this->assertStringContainsString($word, $allchunktext, (string) $casename);
+            }
         }
     }
 

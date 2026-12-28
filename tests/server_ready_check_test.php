@@ -21,6 +21,7 @@ use core\check\result;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\CoversClass;
 use search_elastic\check\server_ready_check;
 
 /**
@@ -29,8 +30,8 @@ use search_elastic\check\server_ready_check;
  * @package     search_elastic
  * @copyright   Matthew Hilton <matthew.hilton@catalyst-au.net>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers      \search_elastic\check\server_ready_check
  */
+#[CoversClass(server_ready_check::class)]
 final class server_ready_check_test extends advanced_testcase {
     /** @var string Valid hostname for testing */
     private const VALID_HOSTNAME = 'valid.com';
@@ -65,13 +66,11 @@ final class server_ready_check_test extends advanced_testcase {
     /**
      * Tests check result.
      *
-     * @param string $hostname
-     * @param string $status
-     * @dataProvider server_ready_provider
+     * The cases are looped over rather than using a data provider so the test behaves the same on PHPUnit 9.6
+     * (Moodle 4.4/4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_check(string $hostname, string $status): void {
+    public function test_check(): void {
         $this->resetAfterTest();
-        set_config('hostname', $hostname, 'search_elastic');
 
         $testhostnamestatus = [
             self::VALID_HOSTNAME => 200,
@@ -79,14 +78,18 @@ final class server_ready_check_test extends advanced_testcase {
             self::EMPTY_HOSTNAME => 400,
         ];
 
-        $mock = new MockHandler([
-            new Response($testhostnamestatus[$hostname], ['Content-Type' => 'application/json']),
-        ]);
-        $stack = HandlerStack::create($mock);
+        foreach (self::server_ready_provider() as $casename => ['hostname' => $hostname, 'status' => $status]) {
+            set_config('hostname', $hostname, 'search_elastic');
 
-        $check = new server_ready_check($stack);
-        $result = $check->get_result();
-        $this->assertEquals($status, $result->get_status());
+            $mock = new MockHandler([
+                new Response($testhostnamestatus[$hostname], ['Content-Type' => 'application/json']),
+            ]);
+            $stack = HandlerStack::create($mock);
+
+            $check = new server_ready_check($stack);
+            $result = $check->get_result();
+            $this->assertEquals($status, $result->get_status(), (string) $casename);
+        }
     }
 
     /**

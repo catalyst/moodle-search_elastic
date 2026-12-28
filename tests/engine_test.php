@@ -37,6 +37,7 @@ use core_mocksearch\search\mock_search_area;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\CoversClass;
 
 /**
  * Elasticsearch engine.
@@ -44,8 +45,8 @@ use GuzzleHttp\Psr7\Response;
  * @package     search_elastic
  * @copyright   Matt Porritt <mattp@catalyst-au.net>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers      \search_elastic\engine
  */
+#[CoversClass(engine::class)]
 final class engine_test extends \advanced_testcase {
     /**
      * @var \core_search::manager
@@ -187,40 +188,46 @@ final class engine_test extends \advanced_testcase {
     /**
      * Test check if Elasticsearch server is ready.
      *
-     * @param int $code Simulated HTTP status code
-     * @param bool $expectedok If the server should be expected to be ready/ok.
-     * @param string|null $host elastic host.
-     * @param string $searchengine Selected search engine.
-     * @param string|bool $expectedstatus Expected return status.
-     * @dataProvider is_server_ready_provider
+     * The cases are looped over rather than using a data provider so the test behaves the same on PHPUnit 9.6
+     * (Moodle 4.4/4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_is_server_ready(
-        int $code,
-        bool $expectedok,
-        string|null $host,
-        string $searchengine,
-        string|bool $expectedstatus
-    ): void {
-        // Create a mock stack and queue a response.
-        $mock = new MockHandler([
-            new Response($code, ['Content-Type' => 'application/json']),
-        ]);
-        if (isset($host)) {
-            set_config('hostname', $host, 'search_elastic');
-        }
-        set_config('searchengine', $searchengine);
+    public function test_is_server_ready(): void {
+        $originalhostname = get_config('search_elastic', 'hostname');
 
-        $stack = HandlerStack::create($mock);
+        foreach (self::is_server_ready_provider() as $casename => $case) {
+            $code = $case['code'];
+            $expectedok = $case['ok'];
+            $host = $case['host'];
+            $searchengine = $case['searchengine'];
+            $expectedstatus = $case['status'];
 
-        $engine = new \search_elastic\engine();
-        $result = $engine->is_server_ready($stack);
+            // Reset the hostname so a host set by a previous case does not leak into this one.
+            set_config('hostname', $originalhostname, 'search_elastic');
 
-        if ($expectedok) {
-            $this->assertTrue(is_bool($result));
-            $this->assertEquals($result, $expectedstatus);
-        } else {
-            $this->assertTrue(is_string($result));
-            $this->assertTrue($result === $expectedstatus || strpos($result, $expectedstatus) != false);
+            // Create a mock stack and queue a response.
+            $mock = new MockHandler([
+                new Response($code, ['Content-Type' => 'application/json']),
+            ]);
+            if (isset($host)) {
+                set_config('hostname', $host, 'search_elastic');
+            }
+            set_config('searchengine', $searchengine);
+
+            $stack = HandlerStack::create($mock);
+
+            $engine = new \search_elastic\engine();
+            $result = $engine->is_server_ready($stack);
+
+            if ($expectedok) {
+                $this->assertTrue(is_bool($result), (string) $casename);
+                $this->assertEquals($result, $expectedstatus, (string) $casename);
+            } else {
+                $this->assertTrue(is_string($result), (string) $casename);
+                $this->assertTrue(
+                    $result === $expectedstatus || strpos($result, $expectedstatus) != false,
+                    (string) $casename
+                );
+            }
         }
     }
 

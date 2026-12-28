@@ -24,14 +24,16 @@
 
 namespace search_elastic;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+
 /**
  * Elastic search engine enrichment form unit tests.
  *
  * @package     search_elastic
  * @copyright   Matt Porritt <mattp@catalyst-au.net>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers      \search_elastic\enrich_form
  */
+#[CoversClass(enrich_form::class)]
 final class enrich_form_test extends \advanced_testcase {
     /**
      * Test getting enrich classes class names.
