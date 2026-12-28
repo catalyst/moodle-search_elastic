@@ -18,6 +18,7 @@ namespace search_elastic;
 
 use advanced_testcase;
 use context_system;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use ReflectionMethod;
 use ReflectionProperty;
 
@@ -32,8 +33,8 @@ require_once($CFG->dirroot . '/search/engine/elastic/tests/fixtures/testable_eng
  * @package     search_elastic
  * @copyright   2025 Catalyst IT
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers      \search_elastic\engine::parse_payload_documents
  */
+#[CoversMethod(engine::class, 'parse_payload_documents')]
 final class parse_payload_documents_test extends advanced_testcase {
     /** @var Instance of testable_engine. */
     protected $engine = null;

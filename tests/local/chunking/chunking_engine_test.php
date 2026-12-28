@@ -28,6 +28,7 @@ use advanced_testcase;
 use ArrayIterator;
 use context_module;
 use core_mocksearch\search\mock_search_area;
+use PHPUnit\Framework\Attributes\CoversClass;
 use ReflectionMethod;
 use search_elastic\esrequest;
 use search_elastic\task\delete_document_task;
@@ -43,8 +44,8 @@ use testing_data_generator;
  * @author     Trisha Milan <trishamilan@catalyst-au.net>
  * @copyright  2026 Monash University
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \search_elastic\engine
  */
+#[CoversClass(\search_elastic\engine::class)]
 final class chunking_engine_test extends advanced_testcase {
     /**
      * @var core_search::manager

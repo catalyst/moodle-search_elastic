@@ -25,6 +25,7 @@
 namespace search_elastic;
 
 use core_external\external_api;
+use PHPUnit\Framework\Attributes\CoversClass;
 use search_elastic_external;
 
 defined('MOODLE_INTERNAL') || die();
@@ -40,8 +41,8 @@ require_once($CFG->dirroot . '/search/engine/elastic/tests/fixtures/testable_eng
  * @package     search_elastic
  * @copyright   Matt Porritt <mattp@catalyst-au.net>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers      \search_elastic_external
  */
+#[CoversClass(search_elastic_external::class)]
 final class externallib_test extends \advanced_testcase {
     /**
      * @var \core_search::manager

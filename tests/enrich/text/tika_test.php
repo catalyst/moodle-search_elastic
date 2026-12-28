@@ -33,6 +33,7 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\CoversClass;
 
 /**
  * Elastic search engine enrichment text tika unit tests.
@@ -40,8 +41,8 @@ use GuzzleHttp\Psr7\Response;
  * @package     search_elastic
  * @copyright   Matt Porritt <mattp@catalyst-au.net>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers      \search_elastic\enrich\text\tika
  */
+#[CoversClass(\search_elastic\enrich\text\tika::class)]
 final class tika_test extends \advanced_testcase {
      /**
       * Test binary text file extraction request

@@ -17,6 +17,7 @@
 namespace search_elastic\local\chunking;
 
 use advanced_testcase;
+use PHPUnit\Framework\Attributes\CoversClass;
 use search_elastic\test_chunking_manager;
 
 defined('MOODLE_INTERNAL') || die();
@@ -31,8 +32,8 @@ require_once($CFG->dirroot . '/search/engine/elastic/tests/fixtures/test_chunkin
  * @author     Trisha Milan <trishamilan@catalyst-au.net>
  * @copyright  2026 Monash University
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \search_elastic\local\chunking\manager
  */
+#[CoversClass(manager::class)]
 final class manager_test extends advanced_testcase {
     /**
      * Setup testcase.

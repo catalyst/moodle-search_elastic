@@ -19,6 +19,7 @@ namespace search_elastic\local\service;
 use advanced_testcase;
 use context_course;
 use core_search\manager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use search_elastic\local\model\error;
 use search_elastic\local\service\error_service;
 use search_elastic\testable_engine;
@@ -40,8 +41,8 @@ require_once($CFG->dirroot . '/search/engine/elastic/tests/fixtures/testable_eng
  * @package     search_elastic
  * @copyright   2025 Catalyst IT
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers      \search_elastic\local\service\error_service
  */
+#[CoversClass(error_service::class)]
 final class error_service_test extends advanced_testcase {
     /**
      * @var \core_search::manager
@@ -187,25 +188,29 @@ final class error_service_test extends advanced_testcase {
      * Test that save_error correctly derives fileid from the docid, including
      * chunked file docids (e.g. '123_c1') produced when chunking is enabled.
      *
-     * @dataProvider save_error_fileid_provider
-     * @param string $docid Document ID to save the error against.
-     * @param int|null $expectedfileid Expected fileid stored on the error record.
+     * The cases are looped over rather than using a data provider so the test behaves the same on PHPUnit 9.6
+     * (Moodle 4.4/4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_save_error_fileid(string $docid, ?int $expectedfileid): void {
+    public function test_save_error_fileid(): void {
         global $DB;
 
-        error_service::save_error(
-            $docid,
-            456,
-            $this->coursecontext->id,
-            'core_mocksearch-mock_search_area',
-            error::TYPE_INDEXING,
-            'Test error message',
-            time()
-        );
+        foreach (self::save_error_fileid_provider() as $casename => [$docid, $expectedfileid]) {
+            error_service::save_error(
+                $docid,
+                456,
+                $this->coursecontext->id,
+                'core_mocksearch-mock_search_area',
+                error::TYPE_INDEXING,
+                'Test error message',
+                time()
+            );
 
-        $error = $DB->get_record('search_elastic_errors', ['docid' => $docid]);
-        $this->assertEquals($expectedfileid, $error->fileid);
+            $error = $DB->get_record('search_elastic_errors', ['docid' => $docid]);
+            $this->assertEquals($expectedfileid, $error->fileid, (string) $casename);
+
+            // Clean up so the next case starts from an empty table.
+            $DB->delete_records('search_elastic_errors');
+        }
     }
 
     /**
@@ -535,17 +540,22 @@ final class error_service_test extends advanced_testcase {
     /**
      * Test save_error with different error types.
      *
-     * @dataProvider error_type_provider
-     * @param string $errortype
+     * The cases are looped over rather than using a data provider so the test behaves the same on PHPUnit 9.6
+     * (Moodle 4.4/4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_save_error_different_types($errortype): void {
+    public function test_save_error_different_types(): void {
         global $DB;
 
-        error_service::save_error('type_test', 123, $this->coursecontext->id, 'test_area', $errortype, 'Test message');
+        foreach (self::error_type_provider() as $casename => [$errortype]) {
+            error_service::save_error('type_test', 123, $this->coursecontext->id, 'test_area', $errortype, 'Test message');
 
-        $error = $DB->get_record('search_elastic_errors', ['docid' => 'type_test']);
-        $this->assertNotEmpty($error);
-        $this->assertEquals($errortype, $error->errortype);
+            $error = $DB->get_record('search_elastic_errors', ['docid' => 'type_test']);
+            $this->assertNotEmpty($error, (string) $casename);
+            $this->assertEquals($errortype, $error->errortype, (string) $casename);
+
+            // Clean up so the next case does not find this record (same docid is used for every case).
+            $DB->delete_records('search_elastic_errors');
+        }
     }
 
     /**
@@ -562,24 +572,31 @@ final class error_service_test extends advanced_testcase {
     /**
      * Test get_error_count_by_status with different statuses.
      *
-     * @dataProvider error_status_provider
-     * @param string $status
+     * The cases are looped over rather than using a data provider so the test behaves the same on PHPUnit 9.6
+     * (Moodle 4.4/4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_get_error_count_different_statuses($status): void {
-        // Create error and set specific status.
-        error_service::save_error('status_count_test', 123, $this->coursecontext->id, 'test_area', error::TYPE_INDEXING, 'Test');
+    public function test_get_error_count_different_statuses(): void {
+        global $DB;
 
-        $error = error::get_record(['docid' => 'status_count_test']);
-        $error->set('status', $status);
-        $error->save();
+        foreach (self::error_status_provider() as $casename => [$status]) {
+            // Create error and set specific status.
+            error_service::save_error('status_count_test', 123, $this->coursecontext->id, 'test_area', error::TYPE_INDEXING, 'Test');
 
-        $count = error_service::get_error_count_by_status($status);
-        $this->assertEquals(1, $count);
+            $error = error::get_record(['docid' => 'status_count_test']);
+            $error->set('status', $status);
+            $error->save();
 
-        // Test other statuses should return 0.
-        $otherstatus = $status === error::STATUS_FAILED ? error::STATUS_OBSOLETE : error::STATUS_FAILED;
-        $othercount = error_service::get_error_count_by_status($otherstatus);
-        $this->assertEquals(0, $othercount);
+            $count = error_service::get_error_count_by_status($status);
+            $this->assertEquals(1, $count, (string) $casename);
+
+            // Test other statuses should return 0.
+            $otherstatus = $status === error::STATUS_FAILED ? error::STATUS_OBSOLETE : error::STATUS_FAILED;
+            $othercount = error_service::get_error_count_by_status($otherstatus);
+            $this->assertEquals(0, $othercount, (string) $casename);
+
+            // Clean up so counts from this case do not leak into the next one.
+            $DB->delete_records('search_elastic_errors');
+        }
     }
 
     /**
